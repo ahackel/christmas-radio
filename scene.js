@@ -619,7 +619,7 @@ function frame(t) {
   }
   if (shooting) { // a streak and its fading tail
     const s = shooting; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
-    for (let i = 0; i < 8; i++) { ctx.globalAlpha = (1 - i / 8) * Math.min(1, 3 * (0.8 - s.t)); ctx.fillStyle = i ? '#dfe6f3' : '#ffffff'; ctx.fillRect(Math.round(s.x - (s.vx * i) / 160) + sk, Math.round(s.y - (s.vy * i) / 160), 1, 1); }
+    for (let i = 0; i < 8; i++) { ctx.globalAlpha = Math.max(0, (1 - i / 8) * Math.min(1, 3 * (0.8 - s.t))); ctx.fillStyle = i ? '#dfe6f3' : '#ffffff'; ctx.fillRect(Math.round(s.x - (s.vx * i) / 160) + sk, Math.round(s.y - (s.vy * i) / 160), 1, 1); }
     if (s.t > 0.8) shooting = null;
   }
   ctx.globalAlpha = 1;
@@ -643,7 +643,7 @@ function frame(t) {
     if (rnd() < dt * 4) smoke.push({ x: look.chimney[0], y: look.chimney[1], t: 0, life: 4 + rnd() * 3, p: rnd() * 6 });
     for (const m of smoke) {
       m.t += dt; m.y -= (5 - m.t * 0.4) * dt; m.x += (windNow * 0.5 * Math.min(1, m.t / 1.5) + Math.sin(m.t * 1.6 + m.p) * 2.5) * dt;
-      ctx.globalAlpha = 0.45 * (1 - m.t / m.life); ctx.fillStyle = '#b4bdd0';
+      ctx.globalAlpha = Math.max(0, 0.45 * (1 - m.t / m.life)); // (a negative alpha is ignored: the last one, opaque, would flash) ctx.fillStyle = '#b4bdd0';
       const sz = m.t > 2 ? 2 : 1; ctx.fillRect(Math.round(m.x + mx), Math.round(m.y), sz, sz);
     }
     smoke = smoke.filter((m) => m.t < m.life);
@@ -708,7 +708,7 @@ function frame(t) {
   if (rnd() < dt * Math.max(0, Math.abs(windNow) - 3) * 2) drifts.push({ x: windNow > 0 ? -2 : W + 1, y: ground - 1 + Math.floor(rnd() * 6), v: windNow * (1.6 + rnd()), len: 1 + Math.floor(rnd() * 3), t: 0, life: 2 + rnd() * 3 });
   if (rnd() < dt * Math.abs(windNow) * 0.6) drifts.push({ x: rnd() * W, y: ground - 1 + Math.floor(rnd() * 6), v: windNow * (1.6 + rnd()), len: 1, t: 0, life: 1 + rnd() * 2 });
   ctx.fillStyle = '#ffffff';
-  for (const d of drifts) { d.t += dt; d.x += d.v * dt; ctx.globalAlpha = 0.7 * Math.min(1, (d.life - d.t) * 2); ctx.fillRect(Math.round(d.x), d.y + Math.round(Math.sin(d.t * 9) * 0.6), d.len, 1); }
+  for (const d of drifts) { d.t += dt; d.x += d.v * dt; ctx.globalAlpha = Math.max(0, 0.7 * Math.min(1, (d.life - d.t) * 2)); ctx.fillRect(Math.round(d.x), d.y + Math.round(Math.sin(d.t * 9) * 0.6), d.len, 1); }
   drifts = drifts.filter((d) => d.t < d.life && d.x > -5 && d.x < W + 5);
   // the flakes: near ones bright and quick, far ones dim and slow; all at the wind's slant
   for (const f of flakes) {
