@@ -1,4 +1,4 @@
-// A seed → a Christmas song for the Stardrift engine (see node_modules/stardrift-engine/SONG_FORMAT.md): a style, a key,
+// A seed → a Christmas song for the Stardrift engine (see engine/SONG_FORMAT.md): a style, a key,
 // chords, a verse and a chorus tune, the band, a form of about two minutes that ends, and a title. Same seed, same song.
 
 // the recordings in the engine's sample library, as instruments of their own: the nicest sounds there are

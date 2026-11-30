@@ -2,8 +2,8 @@
 // and differs from the others. --wav writes that seed's song to song-<seed>.wav to listen to.
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert';
-import { Engine, validateSong, encodeWav } from 'stardrift-engine';
-import { diskSamples } from 'stardrift-engine/disk-samples.js';
+import { Engine, validateSong, encodeWav } from './engine/src/index.js';
+import { diskSamples } from './engine/src/disk-samples.js';
 import { makeSong } from './gen.js';
 
 const args = process.argv.slice(2), wav = args.includes('--wav') ? +args[args.indexOf('--wav') + 1] : null;

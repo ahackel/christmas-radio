@@ -64,6 +64,7 @@ async function playSeed(s, { viaIdent = false } = {}) {
 function setPlaying(on) {
   playing = on;
   $('play').innerHTML = on ? ICON.pause : ICON.play;
+  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
 }
 async function togglePlay() {

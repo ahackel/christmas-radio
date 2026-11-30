@@ -1,10 +1,9 @@
 # Christmas Radio
 
 A radio of procedurally generated Christmas songs: one after another, each new, played live by the
-[Stardrift engine](../stardrift-engine), in front of Lop Hop's rabbits playing in the snow.
+[Stardrift engine](https://github.com/ahackel/stardrift-engine), copied into `engine/` (see `engine/VERSION`), in front of Lop Hop's rabbits playing in the snow.
 
 ```bash
-npm install
 npm run dev     # http://localhost:8323 (the audio worklet needs http://)
 npm test        # 30 seeds: valid, about two minutes, ending, not clipping, all different
 node test.mjs --wav 42   # song 42 as song-42.wav
