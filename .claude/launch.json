@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "radio", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8323", "--directory", "/Users/andreas/Projects/christmas-radio"], "port": 8323 }
+  ]
+}

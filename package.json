@@ -1,0 +1,14 @@
+{
+  "name": "christmas-radio",
+  "version": "0.1.0",
+  "description": "A radio of procedurally generated Christmas songs, played by the Stardrift engine",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "stardrift-engine": "file:../stardrift-engine"
+  },
+  "scripts": {
+    "dev": "python3 -m http.server 8323",
+    "test": "node test.mjs"
+  }
+}
