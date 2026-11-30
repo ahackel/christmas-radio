@@ -2430,7 +2430,7 @@ class Voice {
   // the breath band's centre (an octave above the note) as the filter's coefficient, and the part of white noise's
   // power it keeps (π·fc/sr of 1/3): breathe scales that back to the power of the tone
   breathBand(p) {
-    const fc = Math.min(6000, Math.max(200, 2 * this.f));
+    const fc = Math.min(6000, 1 / (6 * p.invSr), Math.max(200, 2 * this.f)); // (below sr/6: the filter is stable at low rates too)
     this.bF = 2 * Math.sin(Math.PI * fc * p.invSr);
     this.bP = (Math.PI * fc * p.invSr) / 3;
   }
@@ -3692,7 +3692,7 @@ class Engine {
   // midi m (a fraction too) → the nearest tone of the chord playing (with no chord: of the scale); dir 1: the nearest
   // above m, −1: below
   snap(m, dir = 0) {
-    const scale = this.scaleNow(), chord = this.chord, L = scale.length, kr = this.song.keyRoot;
+    const scale = this.scaleNow(), chord = this.chord, L = scale.length, kr = this.keyNow();
     const pcs = chord.nc ? Array.from({ length: L }, (_, i) => mod(kr + degSemis(scale, i), 12))
       : chord.shape.map((o) => mod(kr + degSemis(scale, foldDegree(chord.degree, L) + o), 12));
     let best = null;
@@ -3854,7 +3854,7 @@ class Engine {
     if (key === this.chordKey) return false;
     this.chord = chord;
     this.chordKey = key;
-    this.emit({ type: 'chord', label: chordLabel(this.song.keyRoot, this.scaleNow(), chord), scale: scaleName, degree: chord.nc ? undefined : chord.degree, shape: chord.shapeName });
+    this.emit({ type: 'chord', label: chordLabel(mod(this.keyNow(), 12), this.scaleNow(), chord), scale: scaleName, degree: chord.nc ? undefined : chord.degree, shape: chord.shapeName });
     return true;
   }
 
@@ -3889,6 +3889,8 @@ class Engine {
   }
 
   scaleNow() { return this.prog ? this.prog.scale : this.song.scale; }
+  // the key now: the song's, shifted by the section's `key` (semitones: a key change for a last chorus)
+  keyNow() { return this.song.keyRoot + (this.section?.key || 0); }
 
   // The chord playing as a guitar fingers it (guitar.js): six notes, null for a string not played, in the voicing the
   // clip asks for (block.voicing), else the instrument's (guitar.shape), else open chords; at the guitar's pitch on
@@ -3897,7 +3899,7 @@ class Engine {
     const chord = this.chord;
     if (chord.nc) return null;
     const scale = this.scaleNow(), root = foldDegree(chord.degree, scale.length);
-    const pcs = chord.shape.map((o) => mod(this.song.keyRoot + degSemis(scale, root + o), 12));
+    const pcs = chord.shape.map((o) => mod(this.keyNow() + degSemis(scale, root + o), 12));
     const shape = block?.voicing || notesOf(block, this.song.blockMap)?.voicing || tr.inst.guitar?.shape || 'open';
     return chordNotes(pcs[0], pcs, shape, 12 * ((tr.octave ?? 3) - 3));
   }
@@ -3944,7 +3946,7 @@ class Engine {
   // it, so the arpeggio starts on the melody and follows the harmony (a triad: three notes, a seventh chord: four)
   chordFrom(m) {
     const scale = this.scaleNow(), chord = this.chord, L = scale.length, root = foldDegree(chord.degree, L);
-    const pcs = new Set(chord.shape.map((o) => mod(this.song.keyRoot + degSemis(scale, root + o), 12)));
+    const pcs = new Set(chord.shape.map((o) => mod(this.keyNow() + degSemis(scale, root + o), 12)));
     const out = [m];
     for (let k = m + 1; k < m + 12 && out.length < chord.shape.length; k++) if (pcs.has(k % 12) && k < 128) out.push(k);
     return out;
@@ -3964,7 +3966,7 @@ class Engine {
     const s = this.song, scale = this.scaleNow(), L = scale.length;
     const chord = this.chord, shape = chord.shape, S = shape.length;
     if (chord.nc && this.restsNC(tr, block, atoms)) return [];
-    const base = 12 * ((tr.octave ?? 4) + 1) + s.keyRoot;
+    const base = 12 * ((tr.octave ?? 4) + 1) + this.keyNow();
     const mode = this.modeOf(tr, block);
     const root = foldDegree(chord.degree, L);
     // fit: notes on a beat move to the nearest chord tone, so a melody in key degrees suits any chord
@@ -4602,7 +4604,7 @@ class Engine {
       secLocked: this.secLock,
       live: this.liveChord && { degree: this.liveChord.degree, shape: this.liveChord.shapeName },
       livePending: this.livePending ? (this.livePending.off ? -1 : this.livePending.degree) : null, // -1 = release pending
-      chords: this.prog ? this.prog.chordList.map((c) => chordLabel(s.keyRoot, this.prog.scale, c)) : [],
+      chords: this.prog ? this.prog.chordList.map((c) => chordLabel(mod(this.keyNow(), 12), this.prog.scale, c)) : [],
       scale: this.prog ? this.prog.scaleName : s.scaleName,
       energy: this.section ? this.energy(this.section) : 0,
       mood: this.moodName,

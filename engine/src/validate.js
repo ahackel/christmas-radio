@@ -31,7 +31,7 @@ export const FIELDS = {
   track: ['id', 'name', 'color', 'instrument', 'octave', 'clips', 'mode', 'follow', 'stickiness', 'volume', 'pan', 'echo', 'reverb', 'double', 'pump', 'fade'],
   effectTrack: ['id', 'name', 'color', 'target', 'except', 'clips'],
   block: ['id', 'name', 'color', 'beats', 'pattern', 'mode', 'fit', 'from', 'forms', 'sections', 'fill', 'mutate', 'track', 'fx', 'voicing'],
-  section: ['id', 'name', 'color', 'bars', 'tracks', 'next', 'blocks', 'chords'],
+  section: ['id', 'name', 'color', 'bars', 'tracks', 'next', 'blocks', 'chords', 'key'],
   progression: ['id', 'name', 'color', 'chords', 'scale', 'sections'],
   mood: ['sections', 'flow', 'loopFrom', 'then', 'switch'],
   stinger: ['id', 'name', 'at', 'beats', 'chords', 'duck', 'parts', 'then'],

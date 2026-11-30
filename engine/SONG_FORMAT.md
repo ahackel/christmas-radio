@@ -210,7 +210,7 @@ Songs from before effects were a list (`cutoff`, `drive`, `eq` … on the instru
 
 ## Sections
 
-`{ id, bars, tracks, next }`. `bars`: a length, or lengths to pick from: `[8, 16]`. How lively a section is (for fills, drops and crashes) follows from what plays there.
+`{ id, bars, tracks, next, key }`. `bars`: a length, or lengths to pick from: `[8, 16]`. `key`: semitones the section is shifted from the song's key (a key change: `1` for the last chorus). How lively a section is (for fills, drops and crashes) follows from what plays there.
 
 ## Progressions
 

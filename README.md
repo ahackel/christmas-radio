@@ -7,15 +7,23 @@ A radio of procedurally generated Christmas songs: one after another, each new, 
 npm run dev     # http://localhost:8323 (the audio worklet needs http://)
 npm test        # 30 seeds: valid, about two minutes, ending, not clipping, all different
 node test.mjs --wav 42   # song 42 as song-42.wav
+node engine/tools/build.mjs   # after changing engine/src: rebuilds engine/dist/worklet.js, which the browser loads
 ```
 
 `?seed=42` plays song 42 first; the page keeps the playing song's seed in the address, so the link is the song.
 
-- `gen.js`: seed → song. One of six styles (carol waltz, minor bells ostinato, sleigh-ride swing, rock 'n' roll,
-  doo-wop ballad in 12/8, pop), a key, chords from Christmas idioms (I–vi–ii–V, IV → minor iv, I–I7–IV–iv, harmonic
-  minor cadences), a verse and a chorus tune built from rhythm cells and gestures, a chip band picked per part (the sounds of the best
-  Stardrift songs: pulse and triangle leads, soft wave pads, chip arpeggios, chip and clean kits), sleigh bells,
-  and a form of about two minutes that stops at its end (`then: "stop"`).
+- `gen.js`: seed → song. One of fifteen styles (carol waltz, minor bells, sleigh-ride swing, rock 'n' roll, doo-wop,
+  pop, lo-fi, synthwave, aurora, elf funk, reggae, electro house, disco, music-box lullaby, toy march), a key and chords
+  from Christmas idioms (I–vi–ii–V, IV → minor iv, harmonic minor cadences, sevenths for the jazzier styles). Each
+  song's verse and chorus tunes are built on a hook of their own (repeated notes, a falling scale, a leap, a turn, a
+  four-note loop) that comes back sequenced and answered. Every song also picks:
+  - a band of its own size (sparse, medium or full: harmony, countermelody, shimmer, choir, pad and sleigh bells come and go),
+  - sounds from chip pulses and triangles to FM e-piano and bells, organ, mallets, brass, guitars and saw synths, each a
+    little different per song,
+  - a mix (dry, room, hall or dub echoes),
+  - a form (pop, ballad, hook-first or jam, with bridges, solos and breakdowns), sometimes with a key change into the last choruses,
+  - for synthwave and electro, a filter build into the chorus and pads pumping under the kick.
+  It plays about two minutes and stops at its end (`then: "stop"`).
 - `radio.js`: the player; a song's flow ends in the engine's `end` section, then the next seed plays.
 - `scene.js`: the winter scene, its own per song: a painted banded sky (northern lights, a moon, stars and shooting
   stars), silhouette pines, a banded snowfield; a small cast of Lop Hop's animals (rabbits with their burrow, foxes,

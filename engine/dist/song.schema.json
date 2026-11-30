@@ -681,7 +681,8 @@
             "$ref": "#/definitions/placedChords"
           },
           "description": "the grid: [{ at: bar, prog }]"
-        }
+        },
+        "key": {}
       }
     },
     "placed": {

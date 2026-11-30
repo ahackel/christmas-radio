@@ -517,7 +517,7 @@ export class Voice {
   // the breath band's centre (an octave above the note) as the filter's coefficient, and the part of white noise's
   // power it keeps (π·fc/sr of 1/3): breathe scales that back to the power of the tone
   breathBand(p) {
-    const fc = Math.min(6000, Math.max(200, 2 * this.f));
+    const fc = Math.min(6000, 1 / (6 * p.invSr), Math.max(200, 2 * this.f)); // (below sr/6: the filter is stable at low rates too)
     this.bF = 2 * Math.sin(Math.PI * fc * p.invSr);
     this.bP = (Math.PI * fc * p.invSr) / 3;
   }
