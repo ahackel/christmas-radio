@@ -643,7 +643,7 @@ function frame(t) {
     if (rnd() < dt * 4) smoke.push({ x: look.chimney[0], y: look.chimney[1], t: 0, life: 4 + rnd() * 3, p: rnd() * 6 });
     for (const m of smoke) {
       m.t += dt; m.y -= (5 - m.t * 0.4) * dt; m.x += (windNow * 0.5 * Math.min(1, m.t / 1.5) + Math.sin(m.t * 1.6 + m.p) * 2.5) * dt;
-      ctx.globalAlpha = Math.max(0, 0.45 * (1 - m.t / m.life)); // (a negative alpha is ignored: the last one, opaque, would flash) ctx.fillStyle = '#b4bdd0';
+      ctx.globalAlpha = Math.max(0, 0.45 * (1 - m.t / m.life)); ctx.fillStyle = '#b4bdd0'; // (a negative alpha is ignored: the last one, opaque, would flash)
       const sz = m.t > 2 ? 2 : 1; ctx.fillRect(Math.round(m.x + mx), Math.round(m.y), sz, sz);
     }
     smoke = smoke.filter((m) => m.t < m.life);
