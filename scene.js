@@ -75,6 +75,31 @@ let windNow = 0, windTo = 0, windIn = 0, gust = 0, smoke = [], drifts = [], pile
 // depth: far layers drift with the pointer (the nearer the less), M art pixels of margin each side for it
 const M = 8, par = { x: 0, to: 0 };
 addEventListener('pointermove', (e) => { if (e.buttons && !grab && !moving) par.to = (e.clientX / innerWidth - 0.5) * 2; }); // (only while dragging the player box about: not on a mere move, nor while carrying something)
+// Santa hats: now and then one floats down from the sky and lies in the snow; dragged onto an animal it wears it
+// (taken off again by dragging it away). The hat sits on the top of the head: the first row from the top of the
+// sprite's front half with four filled pixels side by side (so not on the tips of ears)
+let hats = [], hatIn = 12;
+const HAT = ['ww......', 'wwrr....', '..rrrr..', '.rrrrRR.', 'wwwwwwww'], HAT_C = { w: '#f2f0f5', r: '#d8433b', R: '#a8302e' };
+function headTop(sp) {
+  const { w, h, px } = sp;
+  for (let y = 0; y < h; y++) {
+    let run = 0;
+    for (let x = Math.floor(w * 0.45); x < w; x++) {
+      run = px[y * w + x] ? run + 1 : 0;
+      if (run >= 4) { let end = x; while (end + 1 < w && px[y * w + end + 1]) end++; return [Math.round((x - 3 + end) / 2), y]; }
+    }
+  }
+  return null;
+}
+// the hat on an animal drawn at (x, y) as sp (left: mirrored as draw mirrors it); kept on it for taking it off again
+function drawHat(a, sp, x, y, left) {
+  const top = sp.px && headTop(sp);
+  if (!top) return;
+  let hx = x + (sp.ox || 0) + top[0];
+  if (left) hx = 2 * x + 26 - hx - 1;
+  a.hatAt = [Math.round(hx - 4), Math.round(y + (sp.oy || 0) + top[1] - 3)];
+  pix(HAT, a.hatAt[0], a.hatAt[1], HAT_C, left);
+}
 // tiny pixel sprites as rows of letters, a colour each (facing right; flip: left)
 function pix(rows, x, y, colors, flip = false) {
   const w = rows[0].length;
@@ -116,7 +141,7 @@ function layout() {
     aurora: !dawn && !blizzard && (style === 'aurora' || r() < 0.25) ? { y: 6 + r() * ground * 0.15, hue: r() < 0.3 } : null,
     moon: blizzard ? null : pickR(['crescent', 'crescent', 'full', null]), moonX: Math.round(W * (0.55 + r() * 0.3)), moonY: 8 + Math.round(r() * 14), wind: (r() - 0.5) * (blizzard ? 40 : 10),
     stars: snow < 0.5 ? Array.from({ length: Math.round(W / (dawn ? 16 : 4)) }, () => ({ x: Math.floor(r() * W), y: Math.floor(r() * ground * (dawn ? 0.35 : 0.7)), base: (0.3 + r() * 0.5) * (dawn ? 0.5 : 1), twinkle: r() < 0.3 ? 1.5 + r() * 3 : 0, p: r() * 6 })) : [] };
-  windNow = windTo = look.wind; windIn = 4; gust = 0; smoke = []; drifts = []; piles = []; visitor = null; visitIn = 12 + r() * 20; late = false;
+  windNow = windTo = look.wind; windIn = 4; gust = 0; smoke = []; drifts = []; piles = []; visitor = null; visitIn = 12 + r() * 20; late = false; hats = []; hatIn = 8 + r() * 15;
   shooting = null; shootIn = 3 + r() * 6;
   props = [];
   const gap = 18 + r() * 30, bigs = r() * 0.5;
@@ -340,7 +365,10 @@ const animalAt = ([x, y]) => animals.find((a) => !['hidden', 'away', 'held', 'fa
 const rest = (p) => ground - p.sp.h - 1, propTop = (p) => p.top ?? rest(p);
 const foodTop = (f) => ground - f.sp.h + 1 + f.y + (f.dy || 0);
 const onSprite = (sp, x0, y0, [x, y]) => { const lx = Math.floor(x - x0), ly = Math.floor(y - y0); return lx >= 0 && ly >= 0 && lx < sp.w && ly < sp.h && !!sp.mask[ly * sp.w + lx]; };
+const onHat = (x, y, [px, py]) => px >= x && px < x + 8 && py >= y - 1 && py < y + 6;
 const thingAt = (at) => {
+  const hat = [...hats].reverse().find((o) => onHat(o.x, o.y, at));
+  if (hat) return { hat };
   const f = [...foods].reverse().find((o) => onSprite(o.sp, o.x, foodTop(o), at));
   if (f) return { food: f };
   const p = [...props].reverse().find((o) => onSprite(o.sp, o.x, propTop(o), at));
@@ -349,10 +377,19 @@ const thingAt = (at) => {
 };
 let moving = null; // (a thing carried: { food | prop, ox, oy } where it is held)
 canvas.addEventListener('pointerdown', (e) => {
-  const at = artAt(e), a = animalAt(at);
+  const at = artAt(e), wearer = animals.find((o) => o.hat && o.hatAt && !['hidden', 'away'].includes(o.state) && onHat(...o.hatAt, at));
+  if (wearer) { // its hat taken off
+    wearer.hat = false;
+    const hat = { x: wearer.hatAt[0], y: wearer.hatAt[1], vy: 0, dy: Math.round(wearer.dy), held: true };
+    hats.push(hat); moving = { hat, ox: at[0] - hat.x, oy: at[1] - hat.y };
+    canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
+    return;
+  }
+  const a = animalAt(at);
   if (!a) { // a thing: carried by where it was taken hold of
     const t = thingAt(at);
     if (!t) return;
+    if (t.hat) { Object.assign(t.hat, { held: true, falling: false }); moving = { hat: t.hat, ox: at[0] - t.hat.x, oy: at[1] - t.hat.y }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return; }
     if (t.moon) { moving = { moon: true, ox: at[0] - look.moonX, oy: at[1] - look.moonY }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; return; }
     if (t.food?.taken) sit(t.food.taken);
     const o = t.food || t.prop, top = t.food ? foodTop(o) : propTop(o);
@@ -371,6 +408,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   const at = artAt(e);
   if (grab) [grab.px, grab.py] = at;
+  else if (moving?.hat) { moving.hat.x = Math.round(at[0] - moving.ox); moving.hat.y = Math.round(at[1] - moving.oy); }
   else if (moving?.moon) { look.moonX = Math.round(Math.max(0, Math.min(W, at[0] - moving.ox))); look.moonY = Math.round(Math.max(0, Math.min(ground - 30, at[1] - moving.oy))); }
   else if (moving) {
     const o = moving.food || moving.prop, x = at[0] - moving.ox, top = Math.min(at[1] - moving.oy, moving.food ? foodTop({ ...o, y: 0 }) : rest(o));
@@ -379,7 +417,14 @@ canvas.addEventListener('pointermove', (e) => {
   } else canvas.style.cursor = animalAt(at) || thingAt(at) ? 'grab' : '';
 });
 const letGo = () => {
-  if (moving?.moon) { moving = null; canvas.style.cursor = ''; return; } // (the moon stays where it is put)
+  if (moving?.moon) { moving = null; canvas.style.cursor = ''; return; }
+  if (moving?.hat) {
+    const hat = moving.hat, a = animals.find((o) => !o.hat && ['sit', 'go', 'eat', 'dig', 'groom', 'stretch', 'doze', 'look', 'leap', 'ball'].includes(o.state) && hat.x + 4 >= o.x && hat.x + 4 < o.x + 26 && hat.y + 5 >= ground + o.dy - FOOT - (o.lift || 0) - 4 && hat.y < ground + o.dy);
+    if (a) { a.hat = true; hats.splice(hats.indexOf(hat), 1); puff(hat.x + 4, 3, 0, a); }
+    else Object.assign(hat, { held: false, falling: true, vy: 0 });
+    moving = null; canvas.style.cursor = '';
+    return;
+  } // (the moon stays where it is put)
   if (moving) { // dropped: it falls back into the snow
     const o = moving.food || moving.prop;
     o.held = false;
@@ -692,6 +737,16 @@ function frame(t) {
   // the burrow: a dark hole with a rim of dug-up snow
   if (hole > -999) for (const [dx, w, dy, c] of BURROW) { ctx.fillStyle = c; ctx.fillRect(hole + dx, ground + dy, w, 1); }
   for (const f of foods) if (!f.held && !f.vy && f.y >= 0) drawFood(f);
+  if ((hatIn -= dt) < 0) { hatIn = 40 + rnd() * 50; if (hats.length < 2 && animals.some((a) => !a.hat)) hats.push({ x: 10 + rnd() * (W - 30), y: -6, dy: Math.floor(rnd() * 5), vy: 0, falling: true, drift: true, p: rnd() * 6 }); }
+  for (const h of hats) {
+    if (h.held || !h.falling) { pix(HAT, h.x, h.y, HAT_C); continue; }
+    const rest = ground + h.dy - 5;
+    if (h.drift) { h.y += 9 * dt; h.x += (Math.sin(now * 1.3 + h.p) * 8 + windNow * 0.3) * dt; } // (floating down from the sky, swaying)
+    else { h.vy += 300 * dt; h.y += h.vy * dt; }
+    if (h.y >= rest) { h.y = rest; h.falling = false; h.drift = false; puff(h.x + 4, 3); }
+    h.x = Math.max(0, Math.min(W - 8, h.x));
+    pix(HAT, h.x, h.y, HAT_C, Math.sin(now * 1.3 + (h.p || 0)) < 0 && h.drift);
+  }
   for (const a of animals) update(a, dt);
   for (const a of [...animals].sort((p, q) => p.dy - q.dy)) { // (the nearer in front)
     if (a.state === 'hidden' || a.state === 'away') continue;
@@ -703,9 +758,9 @@ function frame(t) {
     }
     if (a.state === 'doze') { const zt = (now * 0.6 + a.x) % 1, zx = Math.round(a.x + (a.dir > 0 ? 18 : 5) + zt * 4), zy = Math.round(ground - 22 - zt * 8); ctx.globalAlpha = 1 - zt; ctx.fillStyle = '#dfe6f3'; for (const [dx, dy] of Z) ctx.fillRect(zx + dx, zy + dy, 1, 1); ctx.globalAlpha = 1; }
     const y = ground + Math.round(a.dy) - FOOT - Math.round(lift);
-    if (lift >= 0) { draw(sp, Math.round(a.x), y, a.dir < 0); continue; }
+    if (lift >= 0) { draw(sp, Math.round(a.x), y, a.dir < 0); if (a.hat) drawHat(a, sp, Math.round(a.x), y, a.dir < 0); continue; }
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ground + Math.round(a.dy)); ctx.clip(); // (half in the hole: only what is above the snow)
-    draw(sp, Math.round(a.x), y, a.dir < 0); ctx.restore();
+    draw(sp, Math.round(a.x), y, a.dir < 0); if (a.hat) drawHat(a, sp, Math.round(a.x), y, a.dir < 0); ctx.restore();
   }
   for (const f of foods) if (f.held || f.vy || f.y < 0) drawFood(f);
   for (const p of puffs) { p.life -= dt; p.vy += 120 * dt; p.x += p.vx * dt; p.y = Math.min(p.ground ?? ground, p.y + p.vy * dt); if (p.y >= (p.ground ?? ground)) p.vx *= 0.9; ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }

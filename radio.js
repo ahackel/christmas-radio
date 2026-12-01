@@ -14,6 +14,7 @@ const ICON = {
   heart: icon(['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...']),
   link: icon(['xxxx...', 'x..x...', 'x.xxxxx', 'xxx...x', '..x...x', '..x...x', '..xxxxx']),
   done: icon(['......x', '.....xx', 'x...xx.', 'xx.xx..', '.xxx...', '..x....']),
+  bunny: icon(['.x.x....', '.x.x....', '.xxx....', 'xxxxxx..', 'xxxxxxx.', '.xxxxxxx', '..x..x..']),
 };
 const music = new StardriftPlayer();
 // a slow device (two cores, or a Safari older than 16.4, as on old iPads; ?lite to try it): the music at a lower
@@ -110,7 +111,7 @@ $('share').onclick = async () => {
   setTimeout(() => ($('share').innerHTML = ICON.link), 1500);
 };
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('button, input')) return; // (a focused control has its own keys)
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('button, a, input')) return; // (a focused control has its own keys)
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'n' || e.key === 'N' || e.key === 'ArrowRight') next();
   else if ((e.key === 'f' || e.key === 'F') && current) toggleFav();
@@ -120,7 +121,7 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('pause', () => playing && togglePlay());
   navigator.mediaSession.setActionHandler('nexttrack', next);
 }
-for (const [id, name] of [['play', 'play'], ['next', 'next'], ['fav', 'heart'], ['share', 'link']]) $(id).innerHTML = ICON[name];
+for (const [id, name] of [['play', 'play'], ['next', 'next'], ['fav', 'heart'], ['share', 'link'], ['lophop', 'bunny']]) $(id).innerHTML = ICON[name];
 show(seed, makeSong(seed));
 showFavs();
 
@@ -131,7 +132,7 @@ const [kx, ky] = kept('box', [(innerWidth - box.offsetWidth) / 2, 24]);
 place(kx, ky);
 addEventListener('resize', () => place(box.offsetLeft, box.offsetTop));
 box.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button, summary, ol')) return;
+  if (e.target.closest('button, a, summary, ol')) return;
   const dx = e.clientX - box.offsetLeft, dy = e.clientY - box.offsetTop;
   box.setPointerCapture(e.pointerId); box.classList.add('dragging');
   const move = (m) => place(m.clientX - dx, m.clientY - dy);

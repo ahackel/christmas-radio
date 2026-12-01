@@ -23,15 +23,16 @@
   #info { margin: 2px 0 12px; font-size: 13px; color: var(--dim); }
   .row { display: flex; gap: 8px; align-items: center; }
   /* a button: a shadow under a flat face */
-  .row button { padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 var(--p) 0 #00000073); }
-  .row button .face { width: 36px; height: 33px; display: grid; place-items: center; background: var(--paper); color: var(--ink2); }
-  .row button:hover .face { background: #fff8e4; }
-  .row button:active { filter: none; }
-  .row button:active .face { transform: translateY(var(--p)); }
+  .row button, .row a { padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 var(--p) 0 #00000073); }
+  .row :is(button, a) .face { width: 36px; height: 33px; display: grid; place-items: center; background: var(--paper); color: var(--ink2); }
+  .row :is(button, a):hover .face { background: #fff8e4; }
+  .row :is(button, a):active { filter: none; }
+  .row :is(button, a):active .face { transform: translateY(var(--p)); }
   #play .face { background: var(--red); color: #fff; }
   #play:hover .face { background: #f26b62; }
   #fav.on .face { color: #d9412b; }
-  .row button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  #lophop { margin-left: auto; } /* (apart from the radio's own buttons) */
+  .row :is(button, a):focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   svg { display: block; fill: currentColor; shape-rendering: crispEdges; }
   details { margin-top: 12px; font-size: 13px; color: var(--dim); cursor: default; }
   summary { cursor: pointer; list-style: none; }
@@ -61,6 +62,7 @@
     <button id="next" title="Next song (N)" aria-label="Next song"></button>
     <button id="fav" title="Favourite (F)" aria-label="Favourite"></button>
     <button id="share" title="Copy a link to this song" aria-label="Copy link"></button>
+    <a id="lophop" href="https://andreashackel.de/lop-hop/" target="_blank" rel="noopener" title="Play Lop Hop" aria-label="Play Lop Hop"></a>
   </div>
   <details id="favs-box" hidden><summary>Favourites</summary><ol id="favs"></ol></details>
   <details><summary>Played</summary><ol id="history"></ol></details>
