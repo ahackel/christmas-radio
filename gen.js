@@ -561,3 +561,15 @@ export function makeSong(seed) {
   };
   return { song, title: name, style: st.name, styleId: st.id, seconds: Math.round(bars * (st.bpb * 60) / bpm) };
 }
+
+// a song made lighter for a slow device: one voice per note (no unison), no chorus, phaser or rotating speaker, at
+// most four notes at once per instrument. It sounds a little plainer but keeps up.
+export function lighten(song) {
+  for (const s of Object.values(song.instruments)) {
+    if (s.type === 'drums') continue;
+    delete s.unison; delete s.detune; delete s.ensemble;
+    if (s.fx) s.fx = s.fx.filter((f) => !['chorus', 'phaser', 'leslie'].includes(f.kind));
+    if (s.poly > 4) s.poly = 4;
+  }
+  return song;
+}

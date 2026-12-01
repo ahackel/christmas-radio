@@ -1,7 +1,7 @@
 // The radio: one generated song after another (gen.js), played by the Stardrift engine, with a station ident between
 // every other pair. ?seed=N plays that song first. Keys: space plays and pauses, N or → the next song, F a favourite.
 import { StardriftPlayer } from './engine/src/index.js'; // (a relative path, not an import map: Safari before 16.4 has none)
-import { makeSong, makeIdent, styleOf } from './gen.js';
+import { makeSong, makeIdent, styleOf, lighten } from './gen.js';
 import { setScene, onMusic } from './scene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +16,10 @@ const ICON = {
   done: icon(['......x', '.....xx', 'x...xx.', 'xx.xx..', '.xxx...', '..x....']),
 };
 const music = new StardriftPlayer();
+// a slow device (two cores, or a Safari older than 16.4, as on old iPads; ?lite to try it): the music at a lower
+// rate and lighter (gen.js lighten), else it can't keep up and crackles
+const lite = navigator.hardwareConcurrency <= 2 || !HTMLScriptElement.supports?.('importmap') || new URLSearchParams(location.search).has('lite');
+const fit = (song) => (lite ? lighten(song) : song);
 // what this browser keeps: the favourites and where the player box is (per viewer conveniences: may come back empty)
 const kept = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window: not kept */ } };
@@ -44,10 +48,10 @@ function show(s, made) {
 
 async function playSeed(s, { viaIdent = false } = {}) {
   clearTimeout(endTimer); endTimer = 0;
-  if (!started) { await music.init(); started = true; }
+  if (!started) { await music.init(lite ? { sampleRate: 22050 } : {}); started = true; }
   if (viaIdent) { // the station's jingle first; the song when it ends
     ident = s;
-    music.load(makeIdent(s), { restart: true, seed: s });
+    music.load(fit(makeIdent(s)), { restart: true, seed: s });
   } else {
     ident = false;
     const made = makeSong(s);
@@ -56,7 +60,7 @@ async function playSeed(s, { viaIdent = false } = {}) {
     b.textContent = `${made.title} (${made.style})`;
     b.onclick = () => playSeed(s);
     li.append(b); $('history').prepend(li);
-    music.load(made.song, { restart: true, seed: s });
+    music.load(fit(made.song), { restart: true, seed: s });
   }
   await music.play();
   setPlaying(true);

@@ -47,11 +47,12 @@ export class StardriftPlayer {
   }
 
   // worklet: where the AudioWorklet module is (default: the engine's dist/worklet.js, built from src/)
-  async init({ library, worklet = new URL('../dist/worklet.js', import.meta.url) } = {}) {
+  // sampleRate: run the audio at this rate (lower: less work, for slow devices); default the device's own
+  async init({ library, worklet = new URL('../dist/worklet.js', import.meta.url), sampleRate } = {}) {
     if (this.ctx) return;
     // Default latency on purpose: latencyHint 'playback' makes WebKit request a buffer size
     // some macOS devices refuse ("InvalidStateError: Failed to start the audio device").
-    const ctx = (this.ctx = new AudioContext());
+    const ctx = (this.ctx = new AudioContext(sampleRate ? { sampleRate } : {}));
     ctx.resume().catch(() => {}); // still inside the user gesture; failures are handled in play()
     this.alongside = playsMusic();
     try {

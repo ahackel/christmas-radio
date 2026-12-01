@@ -30,3 +30,5 @@ node engine/tools/build.mjs   # after changing engine/src: rebuilds engine/dist/
   squirrels, a hedgehog) that hop, dig, nap, chase and flee, and react to the music. Animals, trees, food and the moon
   can be picked up and dropped. `lophop/` is Lop Hop's art (`art.js`, `asset.js`, `assets/`), copied from the game.
 - Keys: space plays and pauses, N or → the next song, F a favourite. The player box can be dragged anywhere.
+- Slow devices (two cores, or Safari before 16.4, as on old iPads; `?lite` to try it) get the music at 22 kHz and lighter
+  (`lighten` in `gen.js`: no stacked voices, chorus or rotating speaker), so it keeps up instead of crackling.

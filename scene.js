@@ -244,7 +244,7 @@ function update(a, dt) {
     return;
   }
   if (a.state === 'hidden') { // a rabbit in its burrow: out again when no fox has been near for a while
-    if (foxesNear(hole, 100)) a.t = 0;
+    if (!a.fox && foxesNear(hole, 100)) a.t = 0; // (a fox dropped down the hole climbs out in its own time)
     else if (a.t > a.dur) { a.dir = rnd() < 0.5 ? -1 : 1; a.dy = 0; leap(a, hole - 13, hole - 13 + a.dir * (14 + rnd() * 8), -22, 0, 12, 0.55); }
     return;
   }
@@ -387,7 +387,9 @@ const letGo = () => {
     moving = null; canvas.style.cursor = '';
     return;
   }
-  if (!grab) return; Object.assign(grab.a, { state: 'falling', vy: 0 }); grab.a.hold.falling = true; grab = null; canvas.style.cursor = ''; };
+  if (!grab) return;
+  const intoHole = hole > -999 && Math.abs(grab.a.hx - hole) < 9; // (let go over the burrow: down it goes)
+  Object.assign(grab.a, { state: 'falling', vy: 0, intoHole }, intoHole && { dy: 0 }); grab.a.hold.falling = true; grab = null; canvas.style.cursor = ''; };
 canvas.addEventListener('pointerup', letGo);
 canvas.addEventListener('pointercancel', letGo);
 function carried(a, dt) {
@@ -397,8 +399,11 @@ function carried(a, dt) {
     a.hx += ((grab?.px ?? a.hx) - a.hx) * Math.min(1, dt * 30);
     a.hy += (py - a.hy) * Math.min(1, dt * 30);
   } else if (a.state === 'falling') {
-    a.vy += 1500 * dt; a.hy = Math.min(floor, a.hy + a.vy * dt);
-    if (a.hy >= floor && Math.abs(a.hold.ang) < 0.12) { // down, and upright
+    a.vy += 1500 * dt; a.hy = Math.min(a.intoHole ? floor + 30 : floor, a.hy + a.vy * dt);
+    if (a.intoHole) { // down the burrow, out of sight below the snow; out again later as from hiding
+      if (a.hy >= floor && !a.splashed) { a.splashed = true; puff(hole, 8); }
+      if (a.hy >= floor + 30) { Object.assign(a, CLEAR, { state: 'hidden', t: 0, dur: 3 + rnd() * 5, x: hole - 13, dy: 0, lift: 0, intoHole: false, splashed: false }); return; }
+    } else if (a.hy >= floor && Math.abs(a.hold.ang) < 0.12) { // down, and upright
       a.state = 'landing'; a.squash = a.squashFor = handling(a.kind).dropped.squashFor; a.hard = Math.min(1, 0.3 + a.vy / 600);
       for (let i = 0; i < 8; i++) { const side = i % 2 ? 1 : -1; puffs.push({ x: a.hx + side * (6 + rnd() * 6), y: ground + a.dy - 1, ground: ground + a.dy, vx: side * (25 + rnd() * 35), vy: -15 - rnd() * 30, life: 0.4, c: '#ffffff' }); }
     }
@@ -415,6 +420,7 @@ function drawCarried(a) {
     return;
   }
   const [sp, pin] = hung(a.hold, { body: a.body }), up = ground + a.dy - (a.hy - pin[1] + (sp.oy || 0) + sp.h);
+  if (a.intoHole) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ground); ctx.clip(); sp.draw(ctx, a.hx - pin[0], a.hy - pin[1], pal); ctx.restore(); return; } // (only what is above the snow)
   if (up > 1) { const w = Math.max(4, Math.round(16 - up / 4)); ctx.globalAlpha = 0.25; ctx.fillStyle = '#1a1622'; ctx.fillRect(Math.round(a.hx - w / 2), ground + Math.round(a.dy) - 1, w, 1); ctx.globalAlpha = 1; }
   sp.draw(ctx, a.hx - pin[0], a.hy - pin[1], pal);
 }
