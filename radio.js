@@ -1,6 +1,6 @@
 // The radio: one generated song after another (gen.js), played by the Stardrift engine, with a station ident between
 // every other pair. ?seed=N plays that song first. Keys: space plays and pauses, N or → the next song, F a favourite.
-import { StardriftPlayer } from 'stardrift-engine';
+import { StardriftPlayer } from './engine/src/index.js'; // (a relative path, not an import map: Safari before 16.4 has none)
 import { makeSong, makeIdent, styleOf } from './gen.js';
 import { setScene, onMusic } from './scene.js';
 
